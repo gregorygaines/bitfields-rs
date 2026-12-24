@@ -114,7 +114,7 @@ Add the following to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-bitfields = "3.2.4"
+bitfields = "3.2.5"
 ```
 
 or run the following command:
@@ -2396,7 +2396,7 @@ Bitflags can also be configured globally with the following defaults:
 ```toml
 [dependencies]
 bitfields = {
-    version = "3.2.4",
+    version = "3.2.5",
     # Default features must be disabled.
     default-features = false,
     features = [
