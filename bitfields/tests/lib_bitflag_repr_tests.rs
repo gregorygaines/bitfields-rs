@@ -1,5 +1,3 @@
-#![deny(conflicting_repr_hints)]
-
 use bitfields::bitflag;
 use zerocopy::{IntoBytes, TryFromBytes};
 
