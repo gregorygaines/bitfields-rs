@@ -7,6 +7,7 @@ pub mod default_trait_feature;
 pub mod field_constants_feature;
 pub mod field_getters_feature;
 pub mod field_setters_feature;
+pub mod from_fields_feature;
 pub mod from_into_bits_feature;
 pub mod from_traits_feature;
 pub mod invert_bit_ops_feature;

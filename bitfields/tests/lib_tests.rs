@@ -6266,4 +6266,232 @@ mod tests {
             _16384 = 0x03,
         }
     }
+
+    #[test]
+    fn bitfield_from_fields_basic_and_const() {
+        #[bitfield(u16, from_fields = true)]
+        #[derive(PartialEq, Eq)]
+        pub struct Bdf {
+            #[bits(3)]
+            pub func: u8,
+            #[bits(5)]
+            pub dev: u8,
+            pub bus: u8,
+        }
+
+        const BDF: Bdf = Bdf::from_fields(5, 17, 0x2a);
+        assert_eq!(BDF.func(), 5);
+        assert_eq!(BDF.dev(), 17);
+        assert_eq!(BDF.bus(), 0x2a);
+        assert_eq!(BDF.into_bits(), (0x2a << 8) | (17 << 3) | 5);
+
+        assert_eq!(Bdf::checked_from_fields(5, 17, 0x2a), Ok(BDF));
+        assert!(Bdf::checked_from_fields(8, 0, 0).is_err());
+        assert!(Bdf::checked_from_fields(0, 32, 0).is_err());
+    }
+
+    #[test]
+    fn bitfield_from_fields_msb_order() {
+        #[bitfield(u16, order = msb, from_fields = true)]
+        pub struct BdfMsb {
+            pub bus: u8,
+            #[bits(5)]
+            pub dev: u8,
+            #[bits(3)]
+            pub func: u8,
+        }
+
+        let bdf = BdfMsb::from_fields(0x2a, 17, 5);
+        assert_eq!(bdf.bus(), 0x2a);
+        assert_eq!(bdf.dev(), 17);
+        assert_eq!(bdf.func(), 5);
+        assert_eq!(bdf.into_bits(), (0x2a << 8) | (17 << 3) | 5);
+    }
+
+    #[test]
+    fn bitfield_from_fields_defaults_reserved_na_and_ignored() {
+        #[bitfield(u32, from_fields = true)]
+        pub struct Reg {
+            #[bits(4)]
+            pub rw_field: u8,
+            #[bits(4, default = 0xa)]
+            pub defaulted: u8,
+            #[bits(4, access = ro)]
+            pub ro_field: u8,
+            #[bits(4, access = wo)]
+            pub wo_field: u8,
+            #[bits(4, access = na, default = 0x5)]
+            pub na_field: u8,
+            #[bits(4, default = 0x3)]
+            _reserved: u8,
+            #[bits(4, access = ro, default = 0xc)]
+            pub ro_defaulted: u8,
+            #[bits(4)]
+            __: u8,
+            #[bits(ignore = true)]
+            pub extra: u32,
+        }
+
+        let reg = Reg::from_fields(0x1, None, 0x2, 0x7, None);
+        assert_eq!(reg.rw_field(), 0x1);
+        assert_eq!(reg.defaulted(), 0xa);
+        assert_eq!(reg.ro_field(), 0x2);
+        assert_eq!(reg.ro_defaulted(), 0xc);
+        assert_eq!(reg.extra, 0);
+        // Check wo_field (bits 12..16), na_field (bits 16..20), _reserved (bits 20..24)
+        assert_eq!(reg.into_bits(), 0x0c35_72a1);
+
+        let overridden = Reg::from_fields(0x1, Some(0x9), 0x2, 0x7, Some(0xe));
+        assert_eq!(overridden.defaulted(), 0x9);
+        assert_eq!(overridden.ro_defaulted(), 0xe);
+        assert_eq!(overridden.into_bits(), 0x0e35_7291);
+
+        assert!(Reg::checked_from_fields(0x10, None, 0x2, 0x7, None).is_err());
+        assert!(Reg::checked_from_fields(0x1, Some(0x10), 0x2, 0x7, None).is_err());
+        assert!(Reg::checked_from_fields(0x1, None, 0x10, 0x7, None).is_err());
+        assert!(Reg::checked_from_fields(0x1, None, 0x2, 0x10, None).is_err());
+        assert!(Reg::checked_from_fields(0x1, None, 0x2, 0x7, Some(0x10)).is_err());
+        assert_eq!(
+            Reg::checked_from_fields(0x1, None, 0x2, 0x7, None).unwrap().into_bits(),
+            0x0c35_72a1
+        );
+        assert_eq!(
+            Reg::checked_from_fields(0x1, Some(0x9), 0x2, 0x7, Some(0xe)).unwrap().into_bits(),
+            0x0e35_7291
+        );
+    }
+
+    #[test]
+    fn bitfield_from_fields_excludes_narrower_visibility_fields() {
+        mod inner {
+            use bitfields::bitfield;
+
+            #[bitfield(u32, from_fields = true)]
+            pub struct PubBitfield {
+                pub visible: u8,
+                pub(crate) crate_only: u8,
+                pub(self) private_only: u8,
+                #[bits(default = 0x99)]
+                pub defaulted: u8,
+            }
+
+            #[bitfield(u16, from_fields = true)]
+            pub(crate) struct CrateBitfield {
+                pub visible: u8,
+                #[bits(4)]
+                inherited: u8,
+                #[bits(4)]
+                pub(self) private_only: u8,
+            }
+
+            #[bitfield(u16, from_fields = true)]
+            struct PrivBitfield {
+                a: u8,
+                b: u8,
+            }
+
+            pub fn check_private() {
+                let bf = PrivBitfield::from_fields(0x12, 0x34);
+                assert_eq!(bf.a(), 0x12);
+                assert_eq!(bf.b(), 0x34);
+            }
+        }
+
+        // `crate_only` and `private_only` are excluded from `pub fn from_fields`;
+        // `defaulted` is included as `Option<u8>`.
+        let pub_bf = inner::PubBitfield::from_fields(0x42, None);
+        assert_eq!(pub_bf.visible(), 0x42);
+        assert_eq!(pub_bf.crate_only(), 0);
+        assert_eq!(pub_bf.into_bits(), 0x9900_0042);
+
+        let pub_bf_override = inner::PubBitfield::from_fields(0x42, Some(0x77));
+        assert_eq!(pub_bf_override.into_bits(), 0x7700_0042);
+
+        // `pub(crate)` struct includes `pub` and inherited fields, excludes
+        // `pub(self)`.
+        let crate_bf = inner::CrateBitfield::from_fields(0x11, 0x5);
+        assert_eq!(crate_bf.visible(), 0x11);
+        assert_eq!(crate_bf.inherited(), 0x5);
+        assert_eq!(crate_bf.into_bits(), 0x0511);
+
+        inner::check_private();
+    }
+
+    #[test]
+    fn bitfield_from_fields_with_new_disabled_and_many_args() {
+        #[bitfield(u64, new = false, builder = false, from_fields = true)]
+        #[derive(PartialEq, Eq)]
+        pub struct ManyFields {
+            pub f0: u8,
+            pub f1: u8,
+            pub f2: u8,
+            pub f3: u8,
+            pub f4: u8,
+            pub f5: u8,
+            pub f6: u8,
+            #[bits(4, access = ro)]
+            pub f7: i8,
+            #[bits(4)]
+            pub f8: u8,
+        }
+
+        let bf = ManyFields::from_fields(1, 2, 3, 4, 5, 6, 7, -3, 9);
+        assert_eq!(bf.f0(), 1);
+        assert_eq!(bf.f6(), 7);
+        assert_eq!(bf.f7(), -3);
+        assert_eq!(bf.f8(), 9);
+
+        assert!(ManyFields::checked_from_fields(1, 2, 3, 4, 5, 6, 7, -9, 9).is_err());
+        assert!(ManyFields::checked_from_fields(1, 2, 3, 4, 5, 6, 7, 8, 9).is_err());
+        assert!(ManyFields::checked_from_fields(1, 2, 3, 4, 5, 6, 7, -3, 16).is_err());
+        assert_eq!(ManyFields::checked_from_fields(1, 2, 3, 4, 5, 6, 7, -3, 9), Ok(bf));
+    }
+
+    #[test]
+    fn bitfield_from_fields_special_identifiers_and_all_defaults() {
+        #[bitfield(u32, from_fields = true, bit_ops = false)]
+        pub struct SpecialNames {
+            pub this: u8,
+            pub bits: u8,
+            pub r#type: u8,
+            pub value: u8,
+        }
+
+        let bf = SpecialNames::from_fields(0x11, 0x22, 0x33, 0x44);
+        assert_eq!(bf.this(), 0x11);
+        assert_eq!(bf.bits(), 0x22);
+        assert_eq!(bf.r#type(), 0x33);
+        assert_eq!(bf.value(), 0x44);
+
+        #[bitfield(u8, from_fields = true)]
+        pub struct AllDefaulted {
+            #[bits(4, default = 0x5)]
+            pub a: u8,
+            #[bits(4, default = 0xa)]
+            _reserved: u8,
+        }
+
+        const DEFAULTED: AllDefaulted = AllDefaulted::from_fields(None);
+        assert_eq!(DEFAULTED.a(), 0x5);
+        assert_eq!(DEFAULTED.into_bits(), 0xa5);
+        assert_eq!(AllDefaulted::checked_from_fields(None).unwrap().into_bits(), 0xa5);
+
+        const OVERRIDDEN: AllDefaulted = AllDefaulted::from_fields(Some(0x3));
+        assert_eq!(OVERRIDDEN.a(), 0x3);
+        assert_eq!(OVERRIDDEN.into_bits(), 0xa3);
+        assert_eq!(AllDefaulted::checked_from_fields(Some(0x3)).unwrap().into_bits(), 0xa3);
+        assert!(AllDefaulted::checked_from_fields(Some(0x10)).is_err());
+
+        #[bitfield(u8, from_fields = true)]
+        pub struct OnlyReservedAndNa {
+            #[bits(4, default = 0x5, access = na)]
+            pub hidden: u8,
+            #[bits(4, default = 0xa)]
+            _reserved: u8,
+        }
+
+        let empty = OnlyReservedAndNa::from_fields();
+        assert_eq!(empty.into_bits(), 0xa5);
+        assert_eq!(OnlyReservedAndNa::checked_from_fields().unwrap().into_bits(), 0xa5);
+    }
 }

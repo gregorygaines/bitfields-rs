@@ -29,6 +29,9 @@ const WRITE_ENDIAN_BIG_FEATURE_ENABLED: bool = cfg!(feature = "write_endian_big"
 const GENERATE_NEW_FEATURE_ENABLED: bool = cfg!(feature = "generate_new");
 const DISABLE_NEW_FEATURE_ENABLED: bool = cfg!(feature = "disable_new");
 
+const GENERATE_FROM_FIELDS_FEATURE_ENABLED: bool = cfg!(feature = "generate_from_fields");
+const DISABLE_FROM_FIELDS_FEATURE_ENABLED: bool = cfg!(feature = "disable_from_fields");
+
 const GENERATE_FROM_INTO_BITS_FEATURE_ENABLED: bool = cfg!(feature = "generate_from_into_bits");
 const DISABLE_FROM_INTO_BITS_FEATURE_ENABLED: bool = cfg!(feature = "disable_from_into_bits");
 
@@ -107,6 +110,10 @@ pub struct BitfieldArguments {
 
     /// Whether to generate the new functions.
     generate_new: bool,
+
+    /// Whether to generate the `from_fields` and `checked_from_fields`
+    /// constructors.
+    generate_from_fields: bool,
 
     /// Whether to generate the from and into traits and functions.
     generate_from_into_bits: bool,
@@ -209,6 +216,8 @@ impl Default for BitfieldArguments {
                 GENERATE_NEW_FEATURE_ENABLED,
                 DISABLE_NEW_FEATURE_ENABLED,
             ),
+            generate_from_fields: GENERATE_FROM_FIELDS_FEATURE_ENABLED
+                && !DISABLE_FROM_FIELDS_FEATURE_ENABLED,
             generate_from_into_bits: resolve_bool_feature(
                 GENERATE_FROM_INTO_BITS_FEATURE_ENABLED,
                 DISABLE_FROM_INTO_BITS_FEATURE_ENABLED,
@@ -310,6 +319,9 @@ enum BitfieldArgumentKey {
     #[strum(serialize = "new")]
     New,
 
+    #[strum(serialize = "from_fields")]
+    FromFields,
+
     #[strum(serialize = "from_into_bits")]
     FromIntoBits,
 
@@ -397,6 +409,10 @@ impl Parse for BitfieldArguments {
                 },
                 BitfieldArgumentKey::New => {
                     bitfield_arguments.generate_new = parse_boolean_attribute_argument(argument)?;
+                },
+                BitfieldArgumentKey::FromFields => {
+                    bitfield_arguments.generate_from_fields =
+                        parse_boolean_attribute_argument(argument)?;
                 },
                 BitfieldArgumentKey::FromIntoBits => {
                     bitfield_arguments.generate_from_into_bits =

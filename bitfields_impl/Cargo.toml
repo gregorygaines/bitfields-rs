@@ -60,6 +60,9 @@ order_msb = []
 generate_new = []
 disable_new = []
 
+generate_from_fields = []
+disable_from_fields = []
+
 generate_from_into_bits = []
 disable_from_into_bits = []
 

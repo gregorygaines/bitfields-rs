@@ -378,6 +378,43 @@ fn main() {
 }
 ```
 
+#### Positional Field Constructor (`from_fields`)
+
+For compact bitfields, you can opt in to positional `from_fields` and
+`checked_from_fields` constructors with `#[bitfield(..., from_fields = true)]`.
+The generated constructors take all non-reserved, accessible (`rw`, `wo`, `ro`)
+fields that are at least as visible as the bitfield struct, in declaration
+order. Fields with a `default` value take `Option<T>` (`None` preserves the
+default; `Some(value)` overrides it), matching `BitfieldBuilder`'s support for
+overriding defaults and initializing `ro` fields. Excluded fields (reserved,
+`access = na`, and narrower-visibility fields) retain their default values or
+are zero-initialized.
+
+```rust
+use bitfields::bitfield;
+
+#[bitfield(u16, from_fields = true)]
+pub struct Bdf {
+    #[bits(3, default = 1)]
+    pub func: u8,
+    #[bits(5)]
+    pub dev: u8,
+    pub bus: u8,
+}
+
+fn main() {
+    let bdf = Bdf::from_fields(None, 3, 2);
+    assert_eq!(bdf.func(), 1);
+    assert_eq!(bdf.dev(), 3);
+    assert_eq!(bdf.bus(), 2);
+
+    let overridden = Bdf::from_fields(Some(4), 3, 2);
+    assert_eq!(overridden.func(), 4);
+
+    assert!(Bdf::checked_from_fields(Some(0b1000), 0, 0).is_err());
+}
+```
+
 ### Bitfield Field Types
 
 A bitfield field can be any unsigned (`u8`, `u16`, `u32`, `u64`, `u128`).
@@ -2255,6 +2292,7 @@ use bitfields::bitfield;
     into_endian = big,
     write_endian = big,
     new = true,
+    from_fields = false,
     from_into_bits = true,
     from_traits = true,
     default = true,
@@ -2282,6 +2320,7 @@ struct Example {
 | `into_endian`       | `big`, `little`                                 | `big`    | Default endian used by `into_bits`, `into_bytes`, `into_slice`, and `From<Bitfield> for Backing`. Explicit helpers such as `into_le_bits` and `into_be_bytes` ignore this setting.                                                                                                                                         |
 | `write_endian`      | `big`, `little`                                 | `big`    | Default endian used by whole-bitfield write helpers such as `write_bits` and `write_bytes`. Explicit helpers such as `write_le_bits` and `write_be_bytes` ignore this setting.                                                                                                                                             |
 | `new`               | `true`, `false`                                 | `true`   | Generates `new()` and `new_without_defaults()` constructors. Other generated features that need construction logic, such as `Default` and the builder, still inline equivalent initialization logic when this is disabled.                                                                                                 |
+| `from_fields`       | `true`, `false`                                 | `false`  | Generates positional `from_fields(...)` and `checked_from_fields(...)` constructors taking all non-reserved, accessible (`rw`, `wo`, `ro`) fields that are at least as visible as the bitfield struct, in declaration order. Fields with a `default` take `Option<T>` (`None` keeps the default, `Some(value)` overrides it). |
 | `from_into_bits`    | `true`, `false`                                 | `true`   | Generates backing-data conversion functions. Primitive bitfields get `from_bits`, `from_bits_with_defaults`, endian-specific `from_*_bits` helpers, `into_bits`, and endian-specific `into_*_bits` helpers. Array-backed bitfields get the corresponding `bytes` and `slice` APIs.                                         |
 | `from_traits`       | `true`, `false`                                 | `true`   | Generates `From<Backing> for Bitfield` and `From<Bitfield> for Backing`. These conversions use `from_endian` and `into_endian`.                                                                                                                                                                                            |
 | `default`           | `true`, `false`                                 | `true`   | Generates `Default` for the bitfield. The default value is equivalent to `new()`: zero-initialized storage with field defaults applied.                                                                                                                                                                                    |
@@ -2358,6 +2397,8 @@ in your codebase, you can set those defaults globally by **disabling default
 features** and enabling the corresponding Cargo features:
 
 - Constructors: `generate_new` / `disable_new`
+- Positional field constructors: `generate_from_fields` /
+  `disable_from_fields`
 - From/into functions: `generate_from_into_bits` /
   `disable_from_into_bits`
 - From traits: `generate_from_traits` / `disable_from_traits`
