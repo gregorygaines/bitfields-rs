@@ -679,4 +679,27 @@ mod feature_flag_tests {
         assert!(!bf.flag_a(), "flag_a should be false after invert");
         assert!(bf.flag_b(), "flag_b should be true after invert");
     }
+
+    #[cfg(all(feature = "generate_from_fields", not(feature = "disable_from_fields")))]
+    #[test]
+    fn feature_generate_from_fields_constructs_from_fields() {
+        use bitfields::bitfield;
+
+        #[bitfield(u16)]
+        pub struct Bdf {
+            #[bits(3, default = 2)]
+            pub func: u8,
+            #[bits(5)]
+            pub dev: u8,
+            pub bus: u8,
+        }
+
+        let bdf = Bdf::from_fields(None, 5, 1);
+        assert_eq!(bdf.func(), 2);
+        assert_eq!(bdf.dev(), 5);
+        assert_eq!(bdf.bus(), 1);
+
+        let overridden = Bdf::from_fields(Some(4), 5, 1);
+        assert_eq!(overridden.func(), 4);
+    }
 }

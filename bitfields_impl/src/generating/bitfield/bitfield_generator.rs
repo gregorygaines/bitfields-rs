@@ -10,6 +10,7 @@ use crate::generating::bitfield::features::default_trait_feature::DefaultTraitFe
 use crate::generating::bitfield::features::field_constants_feature::FieldConstantsFeature;
 use crate::generating::bitfield::features::field_getters_feature::FieldGettersFeature;
 use crate::generating::bitfield::features::field_setters_feature::FieldSettersFeature;
+use crate::generating::bitfield::features::from_fields_feature::FromFieldsFeature;
 use crate::generating::bitfield::features::from_into_bits_feature::FromIntoBitsFeature;
 use crate::generating::bitfield::features::from_traits_feature::FromTraitsFeature;
 use crate::generating::bitfield::features::invert_bit_ops_feature::InvertBitOpsFeature;
@@ -43,6 +44,7 @@ fn get_enabled_features(bitfield: &Bitfield) -> Vec<Box<dyn Feature>> {
         Box::new(BitfieldStructFeatureGenerator),
         Box::new(FieldConstantsFeature),
         Box::new(NewFunctionsFeature),
+        Box::new(FromFieldsFeature),
         Box::new(FieldSettersFeature),
         Box::new(FieldGettersFeature),
         Box::new(FromTraitsFeature),

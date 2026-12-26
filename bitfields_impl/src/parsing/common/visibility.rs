@@ -33,6 +33,17 @@ impl Visibility {
             syn::Visibility::Inherited => Self::Private,
         }
     }
+
+    /// Returns whether `self` is at least as accessible as `other`.
+    pub fn is_at_least_as_visible_as(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Public, _) => true,
+            (_, Self::Private) => true,
+            (_, Self::Restricted(b)) if b == "self" => true,
+            (Self::Restricted(a), Self::Restricted(b)) => a == b || (a == "crate" && b == "super"),
+            _ => false,
+        }
+    }
 }
 
 impl ToTokens for Visibility {

@@ -5169,4 +5169,38 @@ mod tests {
         assert_eq!(bitfield.c(), 0x22);
         assert_eq!(bitfield.d(), 0x11);
     }
+
+    #[test]
+    fn bitfield_array_from_fields() {
+        #[bitfield([u8; 4], from_fields = true)]
+        pub struct Packet {
+            #[bits(4)]
+            pub version: u8,
+            #[bits(4, default = 0xa)]
+            pub header_len: u8,
+            #[bits(8, access = ro)]
+            pub flags: u8,
+            pub payload: [u8; 2],
+        }
+
+        let pkt = Packet::from_fields(0x3, None, 0x55, [0xde, 0xad]);
+        assert_eq!(pkt.version(), 0x3);
+        assert_eq!(pkt.header_len(), 0xa);
+        assert_eq!(pkt.flags(), 0x55);
+        assert_eq!(pkt.payload(), [0xde, 0xad]);
+
+        let overridden = Packet::from_fields(0x3, Some(0x6), 0x55, [0xde, 0xad]);
+        assert_eq!(overridden.header_len(), 0x6);
+
+        assert!(Packet::checked_from_fields(0x10, None, 0x55, [0xde, 0xad]).is_err());
+        assert!(Packet::checked_from_fields(0x3, Some(0x10), 0x55, [0xde, 0xad]).is_err());
+        assert_eq!(
+            Packet::checked_from_fields(0x3, None, 0x55, [0xde, 0xad]).unwrap().into_bytes(),
+            pkt.into_bytes()
+        );
+        assert_eq!(
+            Packet::checked_from_fields(0x3, Some(0x6), 0x55, [0xde, 0xad]).unwrap().into_bytes(),
+            overridden.into_bytes()
+        );
+    }
 }
