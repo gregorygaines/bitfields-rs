@@ -291,6 +291,119 @@ mod tests {
     }
 
     #[test]
+    fn bitfield_field_const_path_default_value_read_only() {
+        const MY_DEFAULT_A: u8 = 7;
+        const MY_DEFAULT_B: u8 = 42;
+
+        const fn my_default_c() -> u8 {
+            0x5A
+        }
+
+        #[bitfield(u32)]
+        pub struct Bitfield {
+            #[bits(default = MY_DEFAULT_A, access = ro)]
+            a: u8,
+            #[bits(default = MY_DEFAULT_B, access = ro)]
+            b: u8,
+            #[bits(default = my_default_c(), access = ro)]
+            c: u8,
+            #[bits(default = MY_DEFAULT_A)]
+            _reserved: u8,
+        }
+
+        let bitfield = Bitfield::new();
+        assert_eq!(bitfield.a(), MY_DEFAULT_A);
+        assert_eq!(bitfield.b(), MY_DEFAULT_B);
+        assert_eq!(bitfield.c(), 0x5A);
+        assert_eq!(bitfield.into_bits(), 0x075A_2A07);
+    }
+
+    #[test]
+    fn bitfield_field_const_path_default_value_positive_no_setter() {
+        const POSITIVE: u8 = 0x5A;
+
+        #[bitfield(u32)]
+        pub struct Bitfield {
+            #[bits(default = POSITIVE, access = ro)]
+            read_only: u8,
+            #[bits(default = POSITIVE, access = na)]
+            no_access: u8,
+            #[bits(default = POSITIVE)]
+            _reserved: u8,
+            read_write: u8,
+        }
+
+        let bitfield = Bitfield::new();
+        assert_eq!(bitfield.read_only(), POSITIVE);
+        assert_eq!(bitfield.read_write(), 0);
+        assert_eq!(bitfield.into_bits(), 0x005A_5A5A);
+    }
+
+    #[test]
+    fn bitfield_field_const_path_default_value_negative_no_setter() {
+        const NEGATIVE: i8 = -3;
+
+        #[bitfield(u16)]
+        pub struct Bitfield {
+            #[bits(4, default = NEGATIVE, access = ro)]
+            read_only: i8,
+            #[bits(4, default = NEGATIVE, access = na)]
+            no_access: i8,
+            #[bits(4, default = NEGATIVE)]
+            _reserved: i8,
+            #[bits(4)]
+            read_write: u8,
+        }
+
+        let bitfield = Bitfield::new();
+        assert_eq!(bitfield.read_only(), NEGATIVE);
+        assert_eq!(bitfield.read_write(), 0);
+        assert_eq!(bitfield.into_bits(), 0x0DDD);
+    }
+
+    #[test]
+    fn bitfield_field_const_path_default_value_overflow_truncates_no_setter() {
+        const UNSIGNED_OVERFLOW: u8 = 0xA5;
+        const SIGNED_OVERFLOW: i8 = -100;
+
+        #[bitfield(u16)]
+        pub struct UnsignedBitfield {
+            #[bits(4, default = UNSIGNED_OVERFLOW, access = ro)]
+            read_only: u8,
+            #[bits(4, default = UNSIGNED_OVERFLOW, access = na)]
+            no_access: u8,
+            #[bits(4, default = UNSIGNED_OVERFLOW)]
+            _reserved: u8,
+            #[bits(4)]
+            read_write: u8,
+        }
+
+        // Only the low 4 bits, `0x5`, of each default are kept.
+        let unsigned_bitfield = UnsignedBitfield::new();
+        assert_eq!(unsigned_bitfield.read_only(), 0x5);
+        assert_eq!(unsigned_bitfield.read_write(), 0);
+        assert_eq!(unsigned_bitfield.into_bits(), 0x0555);
+
+        #[bitfield(u16)]
+        pub struct SignedBitfield {
+            #[bits(4, default = SIGNED_OVERFLOW, access = ro)]
+            read_only: i8,
+            #[bits(4, default = SIGNED_OVERFLOW, access = na)]
+            no_access: i8,
+            #[bits(4, default = SIGNED_OVERFLOW)]
+            _reserved: i8,
+            #[bits(4)]
+            read_write: u8,
+        }
+
+        // `-100` is `0x9C`; only the low 4 bits, `0xC`, are kept, which is `-4`.
+        let signed_bitfield = SignedBitfield::new();
+        assert_eq!(signed_bitfield.read_only(), -4);
+        assert_eq!(signed_bitfield.read_write(), 0);
+        assert_eq!(signed_bitfield.into_bits(), 0x0CCC);
+    }
+
+    #[test]
     fn bitfield_fields_integer_identifiers_default_value() {
         #[bitfield(u64)]
         pub struct Bitfield {
@@ -313,6 +426,45 @@ mod tests {
             #[bits(8, default = 40i64)]
             i: i64,
             #[bits(8, default = 50i128)]
+            j: i128,
+        }
+
+        let bitfield = Bitfield::new();
+        assert_eq!(bitfield.a(), 10);
+        assert_eq!(bitfield.b(), 20);
+        assert_eq!(bitfield.c(), 30);
+        assert_eq!(bitfield.d(), 40);
+        assert_eq!(bitfield.e(), 50);
+        assert_eq!(bitfield.f(), 10);
+        assert_eq!(bitfield.g(), 20);
+        assert_eq!(bitfield.h(), 30);
+        assert_eq!(bitfield.i(), 40);
+        assert_eq!(bitfield.j(), 50);
+    }
+
+    #[test]
+    fn bitfield_fields_integer_identifiers_default_value_read_only() {
+        #[bitfield(u64)]
+        pub struct Bitfield {
+            #[bits(5, default = 10u8, access = ro)]
+            a: u8,
+            #[bits(5, default = 20u16, access = ro)]
+            b: u16,
+            #[bits(5, default = 30u32, access = ro)]
+            c: u32,
+            #[bits(6, default = 40u64, access = ro)]
+            d: u64,
+            #[bits(6, default = 50u128, access = ro)]
+            e: u128,
+            #[bits(5, default = 10i8, access = ro)]
+            f: i8,
+            #[bits(8, default = 20i16, access = ro)]
+            g: i16,
+            #[bits(8, default = 30i32, access = ro)]
+            h: i32,
+            #[bits(8, default = 40i64, access = ro)]
+            i: i64,
+            #[bits(8, default = 50i128, access = ro)]
             j: i128,
         }
 
