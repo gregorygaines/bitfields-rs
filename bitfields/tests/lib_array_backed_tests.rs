@@ -964,6 +964,38 @@ mod tests {
     }
 
     #[test]
+    fn bitfield_new_disabled_builder_read_only_fields() {
+        #[bitfield([u8; 4], new = false)]
+        pub struct Bitfield {
+            #[bits(8, access = ro)]
+            ro_zero: u8,
+            #[bits(8, access = ro, default = 0x34)]
+            ro_default: u8,
+            #[bits(16, access = ro)]
+            ro_arr: [u8; 2],
+        }
+
+        let default_built = BitfieldBuilder::new().build();
+        assert_eq!(default_built.ro_zero(), 0);
+        assert_eq!(default_built.ro_default(), 0x34);
+        assert_eq!(default_built.ro_arr(), [0, 0]);
+
+        let without_defaults = BitfieldBuilder::new_without_defaults().build();
+        assert_eq!(without_defaults.ro_zero(), 0);
+        assert_eq!(without_defaults.ro_default(), 0);
+        assert_eq!(without_defaults.ro_arr(), [0, 0]);
+
+        let built = BitfieldBuilder::new()
+            .with_ro_zero(0x11)
+            .with_ro_default(0x22)
+            .with_ro_arr([0x33, 0x44])
+            .build();
+        assert_eq!(built.ro_zero(), 0x11);
+        assert_eq!(built.ro_default(), 0x22);
+        assert_eq!(built.ro_arr(), [0x33, 0x44]);
+    }
+
+    #[test]
     fn bitfield_from_bits() {
         #[bitfield([u8; 4])]
         pub struct Bitfield {

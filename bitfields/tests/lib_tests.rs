@@ -1198,6 +1198,92 @@ mod tests {
     }
 
     #[test]
+    fn bitfield_new_disabled_builder_read_only_fields() {
+        #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+        enum Mode {
+            A = 0,
+            B = 1,
+        }
+
+        impl Mode {
+            const fn from_bits(bits: u8) -> Self {
+                match bits {
+                    0 => Self::A,
+                    _ => Self::B,
+                }
+            }
+
+            const fn into_bits(self) -> u8 {
+                self as u8
+            }
+        }
+
+        #[bitfield(u32, new = false)]
+        pub struct Bitfield {
+            #[bits(8, access = ro)]
+            ro_zero: u8,
+            #[bits(8, access = ro, default = 0x34)]
+            ro_default: u8,
+            #[bits(1, access = ro, default = true)]
+            ro_flag: bool,
+            #[bits(1, access = ro, default = Mode::B)]
+            ro_custom: Mode,
+            #[bits(6, default = 0x15)]
+            _reserved: u8,
+            #[bits(8, default = 0x78)]
+            rw: u8,
+        }
+
+        let default_built = BitfieldBuilder::new().build();
+        assert_eq!(default_built.ro_zero(), 0);
+        assert_eq!(default_built.ro_default(), 0x34);
+        assert!(default_built.ro_flag());
+        assert_eq!(default_built.ro_custom(), Mode::B);
+        assert_eq!(default_built.rw(), 0x78);
+
+        let without_defaults = BitfieldBuilder::new_without_defaults().build();
+        assert_eq!(without_defaults.ro_zero(), 0);
+        assert_eq!(without_defaults.ro_default(), 0);
+        assert!(!without_defaults.ro_flag());
+        assert_eq!(without_defaults.ro_custom(), Mode::A);
+        assert_eq!(without_defaults.rw(), 0);
+
+        let custom_built = BitfieldBuilder::new()
+            .with_ro_zero(0x11)
+            .with_ro_default(0x22)
+            .with_ro_flag(false)
+            .with_ro_custom(Mode::A)
+            .with_rw(0x99)
+            .build();
+        assert_eq!(custom_built.ro_zero(), 0x11);
+        assert_eq!(custom_built.ro_default(), 0x22);
+        assert!(!custom_built.ro_flag());
+        assert_eq!(custom_built.ro_custom(), Mode::A);
+        assert_eq!(custom_built.rw(), 0x99);
+    }
+
+    #[test]
+    fn bitfield_new_disabled_builder_read_only_with_ignored_field() {
+        #[bitfield(u16, new = false)]
+        pub struct Bitfield {
+            #[bits(8, access = ro, default = 0xab)]
+            ro_field: u8,
+            rw_field: u8,
+            #[bits(ignore = true)]
+            tag: u32,
+        }
+
+        let built = BitfieldBuilder::new().with_rw_field(0xcd).build();
+        assert_eq!(built.ro_field(), 0xab);
+        assert_eq!(built.rw_field(), 0xcd);
+        assert_eq!(built.tag, 0);
+
+        let overridden = BitfieldBuilder::new_without_defaults().with_ro_field(0x12).build();
+        assert_eq!(overridden.ro_field(), 0x12);
+        assert_eq!(overridden.rw_field(), 0);
+    }
+
+    #[test]
     fn bitfield_builder_checked_setters_unsigned_overflow() {
         #[bitfield(u32)]
         pub struct Bitfield {
