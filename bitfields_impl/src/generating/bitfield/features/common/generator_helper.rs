@@ -831,17 +831,11 @@ pub fn get_field_offset_tokens(
 }
 
 /// Generates bitfield reference tokens.
-fn get_bitfield_reference_tokens(bitfield: &Bitfield, builder_caller: bool) -> TokenStream {
-    if builder_caller {
-        let bitfield_name_tokens = bitfield.name_tokens();
-        quote! {
-            #bitfield_name_tokens
-        }
-    } else {
-        quote! {
-            Self
-        }
-    }
+///
+/// The bitfield is referenced by name rather than `Self` because the generated
+/// code can end up inside the builder impl, where `Self` is the builder.
+fn get_bitfield_reference_tokens(bitfield: &Bitfield, _builder_caller: bool) -> TokenStream {
+    bitfield.name_tokens()
 }
 
 /// Returns `("bit", "bits")` for integer/custom fields and `("byte", "bytes")`
