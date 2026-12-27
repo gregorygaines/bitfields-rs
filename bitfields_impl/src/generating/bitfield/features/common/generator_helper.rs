@@ -725,7 +725,8 @@ fn generate_setting_field_without_setter_tokens(
 
     quote! {
         let mask = #bitfield_data_type_tokens::MAX >> (#bitfield_data_type_tokens::BITS - #field_bits_tokens);
-        let field_bits = #value_tokens;
+        #[allow(clippy::unnecessary_cast)]
+        let field_bits = (#value_tokens) as #bitfield_data_type_tokens;
         #bitfield_internal_value_ident_tokens = (#bitfield_internal_value_ident_tokens & !(mask << #field_offset_tokens)) | ((field_bits & mask) << #field_offset_tokens);
     }
 }
