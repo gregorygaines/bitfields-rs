@@ -497,6 +497,47 @@ mod tests {
     }
 
     #[test]
+    fn bitfield_signed_default_values_read_only() {
+        #[bitfield(u32)]
+        pub struct Bitfield {
+            #[bits(4, default = -8, access = ro)]
+            min: i8,
+            #[bits(4, default = 7, access = ro)]
+            max: i8,
+            #[bits(8, default = -1, access = ro)]
+            full: i8,
+            #[bits(16, default = -2)]
+            _reserved: i16,
+        }
+
+        let bitfield = Bitfield::new();
+        assert_eq!(bitfield.min(), -8);
+        assert_eq!(bitfield.max(), 7);
+        assert_eq!(bitfield.full(), -1);
+        assert_eq!(bitfield.into_bits(), 0xFFFE_FF78);
+    }
+
+    #[test]
+    fn bitfield_field_negative_literal_default_value_no_setter() {
+        #[bitfield(u16)]
+        pub struct Bitfield {
+            #[bits(4, default = -3, access = ro)]
+            read_only: i8,
+            #[bits(4, default = -3, access = na)]
+            no_access: i8,
+            #[bits(4, default = -3)]
+            _reserved: i8,
+            #[bits(4)]
+            read_write: u8,
+        }
+
+        let bitfield = Bitfield::new();
+        assert_eq!(bitfield.read_only(), -3);
+        assert_eq!(bitfield.read_write(), 0);
+        assert_eq!(bitfield.into_bits(), 0x0DDD);
+    }
+
+    #[test]
     fn bitfield_field_boolean_default_value() {
         #[bitfield(u8)]
         pub struct Bitfield {
