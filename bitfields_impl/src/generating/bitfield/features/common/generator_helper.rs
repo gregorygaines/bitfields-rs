@@ -157,6 +157,16 @@ pub fn generate_setting_field_to_default_tokens(bitfield: &Bitfield, field: &Fie
         );
     }
 
+    // Without a setter, a literal default takes its type from the unsigned
+    // backing value it is written into, so a negative one, e.g. `-1`, would be
+    // rejected. Give the default the field's signed type first.
+    let field_default_value_tokens = if field.spanned_data_type_token().data_type().unsigned() {
+        field_default_value_tokens
+    } else {
+        let field_data_type_tokens = field.spanned_data_type_token().to_tokens();
+        quote! { ((#field_default_value_tokens) as #field_data_type_tokens) }
+    };
+
     generate_setting_field_without_setter_tokens(
         bitfield,
         field,
