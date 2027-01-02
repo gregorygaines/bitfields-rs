@@ -13,7 +13,7 @@ categories = ["data-structures", "embedded", "emulators", "encoding", "no-std"]
 rust-version = "1.83.0"
 
 [dependencies]
-bitfields-impl = { path = "../bitfields_impl", version = "3.3.0" }
+bitfields-impl = { path = "../bitfields_impl", version = "3.3.0", default-features = false }
 
 [dev-dependencies]
 trybuild = "1.0.116"
@@ -24,9 +24,7 @@ zerocopy = { version = "0.8", features = ["derive"] }
 # all bitfields instead of specifying them for each bitfield.
 [features]
 default = [
-    "bitfields-impl/default",
-    # Mirror the bitfields-impl defaults so that cfg(feature = "…") checks in
-    # downstream code and integration tests reflect the real active set.
+    # Keep in sync with the default features of bitfields-impl.
     "order_lsb",
     "generate_new",
     "generate_from_into_bits",
@@ -51,71 +49,71 @@ default = [
     "disable_array_heap_std",
 ]
 
-order_lsb = []
-order_msb = []
+order_lsb = ["bitfields-impl/order_lsb"]
+order_msb = ["bitfields-impl/order_msb"]
 
-generate_new = []
-disable_new = []
+generate_new = ["bitfields-impl/generate_new"]
+disable_new = ["bitfields-impl/disable_new"]
 
 generate_from_fields = ["bitfields-impl/generate_from_fields"]
 disable_from_fields = ["bitfields-impl/disable_from_fields"]
 
-generate_from_into_bits = []
-disable_from_into_bits = []
+generate_from_into_bits = ["bitfields-impl/generate_from_into_bits"]
+disable_from_into_bits = ["bitfields-impl/disable_from_into_bits"]
 
-from_endian_little = []
-from_endian_big = []
+from_endian_little = ["bitfields-impl/from_endian_little"]
+from_endian_big = ["bitfields-impl/from_endian_big"]
 
-into_endian_little = []
-into_endian_big = []
+into_endian_little = ["bitfields-impl/into_endian_little"]
+into_endian_big = ["bitfields-impl/into_endian_big"]
 
-generate_from_traits = []
-disable_from_traits = []
+generate_from_traits = ["bitfields-impl/generate_from_traits"]
+disable_from_traits = ["bitfields-impl/disable_from_traits"]
 
-generate_default = []
-disable_default = []
+generate_default = ["bitfields-impl/generate_default"]
+disable_default = ["bitfields-impl/disable_default"]
 
-generate_debug = []
-disable_debug = []
+generate_debug = ["bitfields-impl/generate_debug"]
+disable_debug = ["bitfields-impl/disable_debug"]
 
-derive_copy = []
-disable_copy = []
+derive_copy = ["bitfields-impl/derive_copy"]
+disable_copy = ["bitfields-impl/disable_copy"]
 
-generate_bit_ops = []
-disable_bit_ops = []
+generate_bit_ops = ["bitfields-impl/generate_bit_ops"]
+disable_bit_ops = ["bitfields-impl/disable_bit_ops"]
 
-generate_write_bit_ops = []
-disable_write_bit_ops = []
+generate_write_bit_ops = ["bitfields-impl/generate_write_bit_ops"]
+disable_write_bit_ops = ["bitfields-impl/disable_write_bit_ops"]
 
-write_endian_little = []
-write_endian_big = []
+write_endian_little = ["bitfields-impl/write_endian_little"]
+write_endian_big = ["bitfields-impl/write_endian_big"]
 
-generate_clear_bit_ops = []
-disable_clear_bit_ops = []
+generate_clear_bit_ops = ["bitfields-impl/generate_clear_bit_ops"]
+disable_clear_bit_ops = ["bitfields-impl/disable_clear_bit_ops"]
 
-generate_set_get_bit_ops = []
-disable_set_get_bit_ops = []
+generate_set_get_bit_ops = ["bitfields-impl/generate_set_get_bit_ops"]
+disable_set_get_bit_ops = ["bitfields-impl/disable_set_get_bit_ops"]
 
-generate_invert_bit_ops = []
-disable_invert_bit_ops = []
+generate_invert_bit_ops = ["bitfields-impl/generate_invert_bit_ops"]
+disable_invert_bit_ops = ["bitfields-impl/disable_invert_bit_ops"]
 
-generate_toggle_bit_ops = []
-disable_toggle_bit_ops = []
+generate_toggle_bit_ops = ["bitfields-impl/generate_toggle_bit_ops"]
+disable_toggle_bit_ops = ["bitfields-impl/disable_toggle_bit_ops"]
 
-generate_builder = []
-disable_builder = []
+generate_builder = ["bitfields-impl/generate_builder"]
+disable_builder = ["bitfields-impl/disable_builder"]
 
-enable_array_heap_std = []
-disable_array_heap_std = []
+enable_array_heap_std = ["bitfields-impl/enable_array_heap_std"]
+disable_array_heap_std = ["bitfields-impl/disable_array_heap_std"]
 
-enable_array_heap_no_std = []
-disable_array_heap_no_std = []
+enable_array_heap_no_std = ["bitfields-impl/enable_array_heap_no_std"]
+disable_array_heap_no_std = ["bitfields-impl/disable_array_heap_no_std"]
 
-bitflag_from_endian_big = []
-bitflag_from_endian_little = []
+bitflag_from_endian_big = ["bitfields-impl/bitflag_from_endian_big"]
+bitflag_from_endian_little = ["bitfields-impl/bitflag_from_endian_little"]
 
-bitflag_into_endian_big = []
-bitflag_into_endian_little = []
+bitflag_into_endian_big = ["bitfields-impl/bitflag_into_endian_big"]
+bitflag_into_endian_little = ["bitfields-impl/bitflag_into_endian_little"]
 
-bitflag_derive_copy = []
-bitflag_disable_copy = []
+bitflag_derive_copy = ["bitfields-impl/bitflag_derive_copy"]
+bitflag_disable_copy = ["bitfields-impl/bitflag_disable_copy"]

@@ -23,3 +23,5 @@ jobs:
       - run: cargo test --all
       - run: cargo test --all-features --all-targets
       - run: cargo test --no-default-features
+      - run: cargo test -p bitfields --test lib_feature_flag_tests --no-default-features --features disable_builder
+      - run: cargo test -p bitfields --test lib_feature_flag_tests --no-default-features --features order_msb
