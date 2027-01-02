@@ -702,4 +702,22 @@ mod feature_flag_tests {
         let overridden = Bdf::from_fields(Some(4), 5, 1);
         assert_eq!(overridden.func(), 4);
     }
+
+    #[cfg(all(feature = "disable_builder", not(feature = "generate_builder")))]
+    #[test]
+    fn feature_disable_builder_omits_builder() {
+        use bitfields::bitfield;
+
+        #[bitfield(u32)]
+        pub struct Bitfield {
+            a: u32,
+        }
+
+        // Fails to compile with a duplicate definition if the macro still emits
+        // `BitfieldBuilder`.
+        struct BitfieldBuilder;
+
+        assert_eq!(Bitfield::new().a(), 0);
+        let _ = BitfieldBuilder;
+    }
 }
